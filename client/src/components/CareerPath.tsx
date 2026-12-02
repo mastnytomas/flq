@@ -1,5 +1,4 @@
 import {
-  AutoComplete,
   Button,
   Card,
   Flex,
@@ -12,7 +11,7 @@ import {
   Timeline,
   Typography,
 } from 'antd';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   type CareerPuzzle,
@@ -20,9 +19,9 @@ import {
   fetchCareerPuzzle,
   type PlayerOption,
   type PuzzleMode,
-  searchPlayers,
 } from '../api/quiz';
 import { readJson, writeJson } from '../utils/storage';
+import PlayerSearch from './PlayerSearch';
 
 const MAX_GUESSES = 6;
 const DIFFICULTY_OPTIONS: { value: Difficulty; label: string }[] = [
@@ -269,63 +268,6 @@ const CareerPath = () => {
         </div>
       )}
     </>
-  );
-};
-
-/** Našeptávač hráčů – dotazuje server s malým zpožděním. */
-const PlayerSearch = ({ onPick }: { onPick: (p: Guess) => void }) => {
-  const [text, setText] = useState('');
-  const [options, setOptions] = useState<PlayerOption[]>([]);
-  const controller = useRef<AbortController | null>(null);
-
-  useEffect(() => {
-    const q = text.trim();
-    const timer = setTimeout(() => {
-      controller.current?.abort();
-      if (q.length < 2) {
-        setOptions([]);
-        return;
-      }
-      controller.current = new AbortController();
-      searchPlayers(q, controller.current.signal)
-        .then(setOptions)
-        .catch(() => undefined);
-    }, 200);
-    return () => clearTimeout(timer);
-  }, [text]);
-
-  const items = useMemo(
-    () =>
-      options.map((p) => ({
-        value: String(p.id),
-        label: (
-          <Flex justify='space-between' gap={8}>
-            <span>{p.name}</span>
-            <Typography.Text type='secondary'>
-              {[p.country, p.born].filter(Boolean).join(', ')}
-            </Typography.Text>
-          </Flex>
-        ),
-        player: p,
-      })),
-    [options],
-  );
-
-  return (
-    <AutoComplete
-      value={text}
-      options={items}
-      filterOption={false}
-      onChange={setText}
-      onSelect={(_, option) => {
-        onPick({ id: option.player.id, name: option.player.name });
-        setText('');
-        setOptions([]);
-      }}
-      placeholder='Začni psát jméno hráče…'
-      style={{ width: '100%' }}
-      aria-label='Jméno hráče'
-    />
   );
 };
 

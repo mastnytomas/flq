@@ -1,4 +1,10 @@
-import { BranchesOutlined, EditOutlined, RiseOutlined, TeamOutlined } from '@ant-design/icons';
+import {
+  AppstoreOutlined,
+  BranchesOutlined,
+  EditOutlined,
+  RiseOutlined,
+  TeamOutlined,
+} from '@ant-design/icons';
 import { App, Button, Card, Empty, Flex, Typography } from 'antd';
 import { type ReactNode, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
@@ -99,6 +105,17 @@ const Home = () => {
           </Button>
           <Button onClick={() => navigate(ROUTES.CAREER)}>Náhodný hráč</Button>
           <Button onClick={() => navigate(`${ROUTES.CAREER}?difficulty=czech`)}>Čeští hráči</Button>
+        </ModeCard>
+        <ModeCard
+          icon={<AppstoreOutlined />}
+          tag='Denní výzva'
+          title='Fotbalová mřížka'
+          description='Devět políček, šest klubů. Najdi hráče, kteří oblékali dres obou týmů.'
+        >
+          <Button type='primary' onClick={() => navigate(ROUTES.GRID)}>
+            Denní mřížka
+          </Button>
+          <Button onClick={() => navigate(`${ROUTES.GRID}?variant=czech`)}>Česká liga</Button>
         </ModeCard>
         <ModeCard
           icon={<RiseOutlined />}

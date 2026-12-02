@@ -4,6 +4,7 @@ import { ROUTES } from '../constants/routes';
 const NAV = [
   { to: ROUTES.MATCHES, label: 'Zápasy' },
   { to: ROUTES.CAREER, label: 'Kariéra' },
+  { to: ROUTES.GRID, label: 'Mřížka' },
   { to: ROUTES.HIGHER_LOWER, label: 'Vyšší/nižší' },
 ];
 

@@ -74,3 +74,42 @@ export const fetchHigherLower = async (category: HigherLowerCategory) =>
       `${API_ENDPOINTS.HIGHER_LOWER}?category=${category}`,
     )
   ).data;
+
+export type GridVariant = 'world' | 'czech';
+
+export interface GridClub {
+  id: string;
+  name: string;
+  logoUrl: string | null;
+}
+
+export interface ClubGridPuzzle {
+  variant: GridVariant;
+  mode: PuzzleMode;
+  date: string | null;
+  rows: GridClub[];
+  cols: GridClub[];
+  /** Počet správných odpovědí pro každé políčko [řádek][sloupec]. */
+  answers: number[][];
+}
+
+export const fetchGrid = async (variant: GridVariant, mode: PuzzleMode) =>
+  (
+    await getJson<{ data: ClubGridPuzzle }>(
+      `${API_ENDPOINTS.GRID}?${new URLSearchParams({ variant, mode })}`,
+    )
+  ).data;
+
+export const checkGridGuess = async (row: string, col: string, player: number) =>
+  (
+    await getJson<{ data: { correct: boolean; answers: number } }>(
+      `${API_ENDPOINTS.GRID_CHECK}?${new URLSearchParams({ row, col, player: String(player) })}`,
+    )
+  ).data;
+
+export const fetchGridSolutions = async (row: string, col: string) =>
+  (
+    await getJson<{ data: Pick<PlayerOption, 'id' | 'name'>[] }>(
+      `${API_ENDPOINTS.GRID_SOLUTIONS}?${new URLSearchParams({ row, col })}`,
+    )
+  ).data;

@@ -5,6 +5,7 @@ export const ROUTES = {
   MATCHES: '/matches',
   CAREER: '/career',
   HIGHER_LOWER: '/higher-lower',
+  GRID: '/grid',
   MATCH: '/match/:gameId/:side',
   GUESS: '/guess',
   GUESS_ID: '/guess/:id',

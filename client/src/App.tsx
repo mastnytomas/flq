@@ -13,6 +13,7 @@ const MatchBrowser = lazy(() => import('./components/MatchBrowser'));
 const MatchGame = lazy(() => import('./components/MatchGame'));
 const CareerPath = lazy(() => import('./components/CareerPath'));
 const HigherLower = lazy(() => import('./components/HigherLower'));
+const ClubGrid = lazy(() => import('./components/ClubGrid'));
 const FieldComponent = lazy(() => import('./components/FieldComponent'));
 
 const NotFound = () => (
@@ -38,6 +39,7 @@ function App() {
                 <Route path={ROUTES.MATCH} element={<MatchGame />} />
                 <Route path={ROUTES.CAREER} element={<CareerPath />} />
                 <Route path={ROUTES.HIGHER_LOWER} element={<HigherLower />} />
+                <Route path={ROUTES.GRID} element={<ClubGrid />} />
                 {/* Stará adresa importu sestav vede na nové procházení zápasů. */}
                 <Route path='/import-lineups' element={<Navigate to={ROUTES.MATCHES} replace />} />
                 <Route path={ROUTES.CREATE_FORMATION} element={<CreateFormation />} />

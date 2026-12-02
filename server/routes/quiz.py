@@ -1,5 +1,6 @@
-"""Kvízové módy nad fb_* daty: Kariérní cesta a vyhledávání hráčů."""
+"""Kvízové módy nad fb_* daty: Kariérní cesta, Vyšší/nižší, Fotbalová mřížka a hledání hráčů."""
 import hashlib
+import random
 import unicodedata
 from datetime import date
 from functools import lru_cache
@@ -7,7 +8,7 @@ from functools import lru_cache
 from flask import Blueprint, abort, jsonify, request
 from sqlalchemy import func, select
 
-from football_models import CareerStint, Player, Transfer
+from football_models import CareerStint, Club, Player, Transfer
 from models import db
 
 quiz_bp = Blueprint('quiz', __name__, url_prefix='/api/quiz')
@@ -219,3 +220,117 @@ def higher_lower():
 
     return jsonify({'success': True, 'data': {
         'category': category, 'metric': HIGHER_LOWER[category], 'items': items}})
+
+
+# --- Fotbalová mřížka ------------------------------------------------------------------
+# 3 × 3 kluby: do každého políčka patří hráč, který působil v klubu řádku i sloupce.
+
+GRID_SIZE = 3
+GRID_MIN_ANSWERS = 3
+GRID_ATTEMPTS = 3000
+GRID_VARIANTS = {
+    # varianta → (počet klubů v nabídce, filtr soutěže klubu)
+    'world': 48,
+    'czech': 14,
+}
+CLUB_LOGO = 'https://tmssl.akamaized.net/images/wappen/head/{}.png'
+
+
+@lru_cache(maxsize=1)
+def _grid_members() -> dict[str, frozenset[int]]:
+    """Klub (Wikidata QID) → množina hráčů, kteří v něm kdy působili."""
+    members: dict[str, set[int]] = {}
+    for qid, pid in db.session.execute(
+            select(CareerStint.team_wikidata_id, CareerStint.player_id)
+            .where(CareerStint.is_national_team.is_(False))):
+        members.setdefault(qid, set()).add(pid)
+    return {qid: frozenset(pids) for qid, pids in members.items()}
+
+
+@lru_cache(maxsize=len(GRID_VARIANTS))
+def _grid_pool(variant: str) -> tuple[dict, ...]:
+    """Nejznámější kluby varianty – podle počtu hráčů s vyšší tržní hodnotou."""
+    stmt = (select(CareerStint.team_wikidata_id, func.min(CareerStint.team_name),
+                   func.max(CareerStint.club_id),
+                   func.count(func.distinct(CareerStint.player_id)).label('n'))
+            .join(Player, Player.id == CareerStint.player_id)
+            .where(CareerStint.is_national_team.is_(False))
+            .group_by(CareerStint.team_wikidata_id)
+            .order_by(func.count(func.distinct(CareerStint.player_id)).desc())
+            .limit(GRID_VARIANTS[variant]))
+    if variant == 'czech':
+        czech_clubs = select(Club.id).where(Club.domestic_competition_id == 'TS1')
+        stmt = stmt.where(CareerStint.club_id.in_(czech_clubs))
+    else:
+        stmt = stmt.where(Player.highest_market_value_in_eur >= 5_000_000)
+    return tuple({'id': qid, 'name': name, 'logoUrl': CLUB_LOGO.format(club_id) if club_id else None}
+                 for qid, name, club_id, _n in db.session.execute(stmt).all())
+
+
+def _generate_grid(variant: str, rng: random.Random) -> tuple[list[dict], list[dict]] | None:
+    pool = list(_grid_pool(variant))
+    members = _grid_members()
+    for _ in range(GRID_ATTEMPTS):
+        clubs = rng.sample(pool, GRID_SIZE * 2)
+        rows, cols = clubs[:GRID_SIZE], clubs[GRID_SIZE:]
+        if all(len(members[r['id']] & members[c['id']]) >= GRID_MIN_ANSWERS
+               for r in rows for c in cols):
+            return rows, cols
+    return None
+
+
+@quiz_bp.route('/grid', methods=['GET'])
+def grid():
+    """Mřížka klubů: ?variant=world|czech&mode=random|daily."""
+    variant = request.args.get('variant', 'world')
+    if variant not in GRID_VARIANTS:
+        abort(400, 'Neznámá varianta')
+    mode = request.args.get('mode', 'random')
+    today = date.today().isoformat()
+    if mode == 'daily':
+        seed = int.from_bytes(hashlib.sha256(f'grid:{today}:{variant}'.encode()).digest()[:8], 'big')
+        rng = random.Random(seed)
+    else:
+        rng = random.Random()
+
+    generated = _generate_grid(variant, rng)
+    if not generated:
+        abort(404)
+    rows, cols = generated
+    members = _grid_members()
+    return jsonify({'success': True, 'data': {
+        'variant': variant,
+        'mode': mode,
+        'date': today if mode == 'daily' else None,
+        'rows': rows,
+        'cols': cols,
+        # počet správných odpovědí v každém políčku (řádek × sloupec)
+        'answers': [[len(members[r['id']] & members[c['id']]) for c in cols] for r in rows],
+    }})
+
+
+def _grid_cell(row: str, col: str) -> frozenset[int]:
+    members = _grid_members()
+    if row not in members or col not in members:
+        abort(400, 'Neznámý klub')
+    return members[row] & members[col]
+
+
+@quiz_bp.route('/grid/check', methods=['GET'])
+def grid_check():
+    """Ověří tip: ?row=QID&col=QID&player=ID → {correct, answers}."""
+    cell = _grid_cell(request.args.get('row', ''), request.args.get('col', ''))
+    player = request.args.get('player', type=int)
+    return jsonify({'success': True, 'data': {'correct': player in cell, 'answers': len(cell)}})
+
+
+@quiz_bp.route('/grid/solutions', methods=['GET'])
+def grid_solutions():
+    """Nejznámější správné odpovědi pro políčko: ?row=QID&col=QID."""
+    cell = _grid_cell(request.args.get('row', ''), request.args.get('col', ''))
+    rows = db.session.execute(
+        select(Player.id, Player.name)
+        .where(Player.id.in_(cell))
+        .order_by(Player.highest_market_value_in_eur.desc().nulls_last())
+        .limit(5)).all()
+    return jsonify({'success': True, 'data': [{'id': pid, 'name': name} for pid, name in rows]})

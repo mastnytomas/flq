@@ -18,6 +18,9 @@ const API_ENDPOINTS = {
   GAME_RANDOM: `${SERVER_URL}/api/games/random`,
   CAREER_PUZZLE: `${SERVER_URL}/api/quiz/career`,
   HIGHER_LOWER: `${SERVER_URL}/api/quiz/higher-lower`,
+  GRID: `${SERVER_URL}/api/quiz/grid`,
+  GRID_CHECK: `${SERVER_URL}/api/quiz/grid/check`,
+  GRID_SOLUTIONS: `${SERVER_URL}/api/quiz/grid/solutions`,
   PLAYER_SEARCH: `${SERVER_URL}/api/quiz/players/search`,
   GAME_LINEUP: (gameId: number, side: string) => `${SERVER_URL}/api/games/${gameId}/lineup/${side}`,
 };

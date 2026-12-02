@@ -85,6 +85,15 @@ Server běží na `http://localhost:3001`
 - `GET /api/games/random?competition=GB1` - Náhodný zápas (bez parametru z doporučených soutěží)
 - `GET /api/games/<game_id>/lineup/<home|away>` - Základní sestava ve formátu hry, hráči rozmístění podle formace
 
+### Kvízové módy (quiz)
+
+- `GET /api/quiz/career?difficulty=easy|medium|hard|czech&mode=random|daily` - Kariérní cesta: kluby hráče + nápovědy
+- `GET /api/quiz/players/search?q=soucek` - Našeptávač hráčů (bez ohledu na diakritiku)
+- `GET /api/quiz/higher-lower?category=market|czech|transfer` - Řada položek pro mód Vyšší/nižší
+- `GET /api/quiz/grid?variant=world|czech&mode=daily|random` - Fotbalová mřížka 3 × 3 klubů (každé políčko má ≥ 3 odpovědi)
+- `GET /api/quiz/grid/check?row=QID&col=QID&player=ID` - Ověření tipu pro políčko
+- `GET /api/quiz/grid/solutions?row=QID&col=QID` - Nejznámější správné odpovědi políčka
+
 ### SoccerData (teams)
 
 - `GET /api/teams/available-leagues` - Dostupné ligy z FBref
