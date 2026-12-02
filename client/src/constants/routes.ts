@@ -3,6 +3,8 @@ export const ROUTES = {
   CREATE_LINEUP: '/create-lineup',
   CREATE_FORMATION: '/create-formation',
   MATCHES: '/matches',
+  CAREER: '/career',
+  HIGHER_LOWER: '/higher-lower',
   MATCH: '/match/:gameId/:side',
   GUESS: '/guess',
   GUESS_ID: '/guess/:id',

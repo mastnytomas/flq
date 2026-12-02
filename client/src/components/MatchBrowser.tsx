@@ -10,7 +10,7 @@ import {
   type TableColumnsType,
 } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import {
   type Competition,
   fetchCompetitions,
@@ -18,7 +18,7 @@ import {
   type GameSummary,
   type GamesPage,
 } from '../api/games';
-import { matchPath, ROUTES } from '../constants/routes';
+import { matchPath } from '../constants/routes';
 
 const PAGE_SIZE = 20;
 
@@ -145,7 +145,6 @@ const MatchBrowser = () => {
 
   return (
     <>
-      <Link to={ROUTES.INDEX}>← Zpět</Link>
       <h1 className='page-title'>Skutečné zápasy</h1>
 
       <Card style={{ marginBottom: 24 }}>

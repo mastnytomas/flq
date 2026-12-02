@@ -1,6 +1,6 @@
 import { Button, Card, Input, Modal, Select, Typography } from 'antd';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import { ROUTES } from '../constants/routes';
 import { FORMATIONS, PLAYER_POSITIONS } from '../config/config';
 import { useLineupStore } from '../store/lineupStore';
@@ -160,7 +160,6 @@ const Create = () => {
           against <Text strong>{data.opponent}</Text> in {data.year}
         </h4>
       </Modal>
-      <Link to={ROUTES.INDEX}>← Zpět</Link>
       <div style={{ marginTop: 16 }}>
         <Card title='Team configuration' variant='borderless' style={{ marginBottom: 24 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
@@ -207,11 +206,10 @@ const Create = () => {
                 position: 'relative',
                 width: '100%',
                 paddingTop: '77.7%', // 700/900 for aspect ratio
-                backgroundImage: 'url(/field.jpg)',
+                backgroundImage: 'url(/pitch.svg)',
                 backgroundRepeat: 'no-repeat',
-                backgroundSize: 'cover',
+                backgroundSize: '100% 100%',
                 borderRadius: 16,
-                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
               }}
             >
               <div style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%' }}>

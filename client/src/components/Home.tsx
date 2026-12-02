@@ -1,10 +1,43 @@
+import { BranchesOutlined, EditOutlined, RiseOutlined, TeamOutlined } from '@ant-design/icons';
 import { App, Button, Card, Empty, Flex, Typography } from 'antd';
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { fetchRandomGame } from '../api/games';
 import { matchPath, ROUTES } from '../constants/routes';
 import { useLineupStore } from '../store/lineupStore';
 import TeamListTable from './TeamListTable';
+
+interface ModeCardProps {
+  icon: ReactNode;
+  tag: string;
+  title: string;
+  description: string;
+  children: ReactNode;
+}
+
+const ModeCard = ({ icon, tag, title, description, children }: ModeCardProps) => (
+  <Card className='mode-card'>
+    <Flex vertical gap={16} style={{ height: '100%' }}>
+      <Flex justify='space-between' align='center'>
+        <span className='mode-icon' aria-hidden='true'>
+          {icon}
+        </span>
+        <span className='eyebrow'>{tag}</span>
+      </Flex>
+      <div>
+        <Typography.Title level={3} style={{ margin: 0 }}>
+          {title}
+        </Typography.Title>
+        <Typography.Paragraph type='secondary' style={{ margin: '6px 0 0' }}>
+          {description}
+        </Typography.Paragraph>
+      </div>
+      <Flex gap={8} wrap style={{ marginTop: 'auto' }}>
+        {children}
+      </Flex>
+    </Flex>
+  </Card>
+);
 
 const Home = () => {
   const navigate = useNavigate();
@@ -32,24 +65,69 @@ const Home = () => {
 
   return (
     <>
-      <h1 className='page-title'>Football Lineup Quizzer</h1>
-      <Typography.Paragraph type='secondary' style={{ textAlign: 'center', marginTop: -16 }}>
-        Poznáš základní sestavu z desítek tisíc skutečných zápasů?
-      </Typography.Paragraph>
+      <section className='hero'>
+        <span className='eyebrow'>Fotbalový vědomostní kvíz</span>
+        <h1 className='hero-title'>
+          Jak dobře znáš <span className='accent'>fotbal</span>?
+        </h1>
+        <p className='hero-lead'>
+          Sestavy z tisíců skutečných zápasů, kariéry hráčů a tržní hodnoty od Chance Ligy po Ligu
+          mistrů.
+        </p>
+      </section>
 
-      <Flex gap={12} wrap justify='center' style={{ marginBottom: 32 }}>
-        <Button type='primary' size='large' onClick={handleRandomMatch} loading={loadingRandom}>
-          Náhodný zápas
-        </Button>
-        <Button size='large' onClick={() => navigate(ROUTES.MATCHES)}>
-          Procházet zápasy
-        </Button>
-        <Button size='large' onClick={() => navigate(ROUTES.CREATE_LINEUP)}>
-          Vytvořit vlastní sestavu
-        </Button>
-      </Flex>
+      <div className='mode-grid'>
+        <ModeCard
+          icon={<TeamOutlined />}
+          tag='Zápasy'
+          title='Hádej sestavu'
+          description='Doplň základní jedenáctku ze skutečného zápasu – od Chance Ligy po Ligu mistrů.'
+        >
+          <Button type='primary' onClick={handleRandomMatch} loading={loadingRandom}>
+            Náhodný zápas
+          </Button>
+          <Button onClick={() => navigate(ROUTES.MATCHES)}>Vybrat zápas</Button>
+        </ModeCard>
+        <ModeCard
+          icon={<BranchesOutlined />}
+          tag='Denní výzva'
+          title='Kariérní cesta'
+          description='Podle klubů, kterými hráč prošel, uhodni, o koho jde. Každý den nová výzva.'
+        >
+          <Button type='primary' onClick={() => navigate(`${ROUTES.CAREER}?mode=daily`)}>
+            Denní výzva
+          </Button>
+          <Button onClick={() => navigate(ROUTES.CAREER)}>Náhodný hráč</Button>
+          <Button onClick={() => navigate(`${ROUTES.CAREER}?difficulty=czech`)}>Čeští hráči</Button>
+        </ModeCard>
+        <ModeCard
+          icon={<RiseOutlined />}
+          tag='Série'
+          title='Vyšší, nebo nižší?'
+          description='Má další hráč vyšší tržní hodnotu? Byl přestup dražší? Jak dlouhou sérii uděláš?'
+        >
+          <Button type='primary' onClick={() => navigate(ROUTES.HIGHER_LOWER)}>
+            Tržní hodnota
+          </Button>
+          <Button onClick={() => navigate(`${ROUTES.HIGHER_LOWER}?category=transfer`)}>
+            Přestupy
+          </Button>
+          <Button onClick={() => navigate(`${ROUTES.HIGHER_LOWER}?category=czech`)}>
+            Čeští hráči
+          </Button>
+        </ModeCard>
+        <ModeCard
+          icon={<EditOutlined />}
+          tag='Komunita'
+          title='Vlastní sestava'
+          description='Vytvoř sestavu, kterou si pamatuješ, a nech ostatní hádat.'
+        >
+          <Button onClick={() => navigate(ROUTES.CREATE_LINEUP)}>Vytvořit sestavu</Button>
+        </ModeCard>
+      </div>
 
-      <Card title='Vlastní sestavy'>
+      <h2 className='section-title'>Vlastní sestavy</h2>
+      <Card>
         {!loading && lineups.length === 0 ? (
           <Empty description='Zatím tu nejsou žádné vlastní sestavy' />
         ) : (

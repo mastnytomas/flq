@@ -166,13 +166,14 @@ export const FieldGame = ({ id, load, actions }: FieldGameProps) => {
 
   return (
     <>
-      <Flex justify='space-between' align='center' wrap gap={8}>
-        <Link to={ROUTES.INDEX}>← Zpět</Link>
-        {actions && <Space wrap>{actions}</Space>}
-      </Flex>
       <h1 className='page-title' style={{ marginBottom: 8 }}>
         {lineup.name}
       </h1>
+      {actions && (
+        <Flex justify='center' style={{ marginBottom: 16 }}>
+          <Space wrap>{actions}</Space>
+        </Flex>
+      )}
       <Descriptions
         size='small'
         column={{ xs: 1, sm: 3 }}
