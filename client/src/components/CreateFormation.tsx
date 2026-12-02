@@ -23,8 +23,9 @@ const CreateFormation = () => {
   const [value, setValue] = useState(DEFAULT_FORMATION);
   const [players, setPlayers] = useState<string[]>(Object.keys(DEFAULT_POSITIONS));
   const [playerInput, setPlayerInput] = useState('');
-  const [positions, setPositions] =
-    useState<{ [key: string]: { top: string; left: string } }>(DEFAULT_POSITIONS);
+  const [positions, setPositions] = useState<{ [key: string]: { top: string; left: string } }>(
+    DEFAULT_POSITIONS,
+  );
   const fieldRef = useRef<HTMLDivElement>(null);
 
   const handleAddPlayer = () => {

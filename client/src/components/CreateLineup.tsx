@@ -1,10 +1,11 @@
 import { Button, Card, Input, Modal, Select, Typography } from 'antd';
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router';
+import { ROUTES } from '../constants/routes';
 import { FORMATIONS, PLAYER_POSITIONS } from '../config/config';
 import { useLineupStore } from '../store/lineupStore';
-import transformData from '../utils/TransformData';
-import { Formation } from '../types';
+import transformData from '../utils/transformData';
+import type { Player } from '../types';
 
 const { Text } = Typography;
 
@@ -16,7 +17,7 @@ interface FormData {
   year: number;
   opponent: string;
   formation: string;
-  players: any[];
+  players: Player[];
 }
 
 interface PlayerPosition {
@@ -30,7 +31,6 @@ const Create = () => {
   const defaulFormation = '4-3-3';
   const [playerData, setPlayerData] = useState<{ [key: string]: string }>({});
   const [formation, setFormation] = useState(defaulFormation);
-  const [selectedFormation, setSelectedFormation] = useState<Formation>();
   const [data, setData] = useState<FormData>({
     id: '',
     name: '',
@@ -52,24 +52,17 @@ const Create = () => {
 
   const handleModalOk = () => {
     setIsModalOpen(false);
-    navigate(`/`);
+    navigate(ROUTES.INDEX);
   };
 
-  useEffect(() => {
-    setSelectedFormation(FORMATIONS.find((f) => f.value === formation));
-    if (selectedFormation) {
-      const updatedPlayerData: { [key: string]: string } = {};
-
-      selectedFormation.players.forEach((player: string) => {
-        if (playerData[player]) {
-          updatedPlayerData[player] = playerData[player];
-        }
-      });
-
-      setPlayerData(updatedPlayerData);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formation]);
+  // Při změně formace ponech jen jména na pozicích, které v nové formaci existují.
+  const changeFormation = (value: string) => {
+    const slots = FORMATIONS.find((f) => f.value === value)?.players ?? [];
+    setFormation(value);
+    setPlayerData((prev) =>
+      Object.fromEntries(Object.entries(prev).filter(([slot]) => slots.includes(slot))),
+    );
+  };
 
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
@@ -84,7 +77,12 @@ const Create = () => {
 
   const { createLineup } = useLineupStore();
   const handleSave = async () => {
-    const cpy = { ...data, formation, players: transformData(playerData) };
+    const cpy = {
+      ...data,
+      year: Number(data.year),
+      formation,
+      players: transformData(playerData),
+    };
     try {
       await createLineup(cpy);
       setIsModalOpen(true);
@@ -98,9 +96,11 @@ const Create = () => {
       data.name !== '' &&
       data.coach !== '' &&
       data.description !== '' &&
-      data.year !== 0 &&
+      Number(data.year) > 0 &&
       data.opponent !== '' &&
-      Object.values(playerData).every((value) => value !== '')
+      (FORMATIONS.find((f) => f.value === formation)?.players ?? []).every((slot) =>
+        playerData[slot]?.trim(),
+      )
     );
   };
 
@@ -148,7 +148,7 @@ const Create = () => {
   return (
     <>
       <Modal
-        title='Basic Modal'
+        title='Sestava uložena'
         open={isModalOpen}
         onOk={handleModalOk}
         cancelButtonProps={{ style: { display: 'none' } }}
@@ -160,53 +160,45 @@ const Create = () => {
           against <Text strong>{data.opponent}</Text> in {data.year}
         </h4>
       </Modal>
-      <a href='/'>
-        <Button>Back</Button>
-      </a>
-      <div style={{ maxWidth: 1200, margin: '0 auto', padding: 24 }}>
-        <Card title='Team configuration' bordered={false} style={{ marginBottom: 24 }}>
+      <Link to={ROUTES.INDEX}>← Zpět</Link>
+      <div style={{ marginTop: 16 }}>
+        <Card title='Team configuration' variant='borderless' style={{ marginBottom: 24 }}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
-            <div style={{ minWidth: 200 }}>
+            <label style={{ minWidth: 200 }}>
               Formation
-              <br />
               <Select
                 defaultValue={defaulFormation}
                 style={{ width: '100%' }}
-                onChange={(e) => setFormation(e)}
+                onChange={changeFormation}
                 options={FORMATIONS}
               />
-            </div>
-            <div style={{ minWidth: 200 }}>
+            </label>
+            <label style={{ minWidth: 200 }}>
               Team
-              <br />
               <Input onChange={(e) => handleChange(e, 'name')} placeholder='Chelsea FC' />
-            </div>
-            <div style={{ minWidth: 200 }}>
+            </label>
+            <label style={{ minWidth: 200 }}>
               Coach
-              <br />
               <Input onChange={(e) => handleChange(e, 'coach')} placeholder='Roberto Di Matteo' />
-            </div>
-            <div style={{ minWidth: 120 }}>
+            </label>
+            <label style={{ minWidth: 120 }}>
               Year
-              <br />
               <Input type='number' onChange={(e) => handleChange(e, 'year')} placeholder='2012' />
-            </div>
-            <div style={{ minWidth: 200 }}>
+            </label>
+            <label style={{ minWidth: 200 }}>
               Opponent
-              <br />
               <Input onChange={(e) => handleChange(e, 'opponent')} placeholder='Bayern Munchen' />
-            </div>
+            </label>
           </div>
-          <div style={{ marginTop: 16 }}>
+          <label style={{ display: 'block', marginTop: 16 }}>
             Description
-            <br />
             <Input.TextArea
               onChange={(e) => handleChange(e, 'description')}
               placeholder='UEFA Champions League final'
               rows={2}
               style={{ width: '100%', resize: 'none' }}
             />
-          </div>
+          </label>
         </Card>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 24, justifyContent: 'center' }}>
           <div id='field' style={{ flex: '1 1 600px', minWidth: 320, maxWidth: 900 }}>

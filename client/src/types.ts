@@ -12,16 +12,29 @@ export interface Squad {
   year: number;
   opponent: string;
   players: Player[];
-  source?: 'manual' | 'soccerdata';
+  source?: 'manual' | 'soccerdata' | 'transfermarkt';
+  /** Jen u skutečných zápasů z databáze. */
+  gameId?: number;
+  side?: 'home' | 'away';
 }
 
 export interface Player {
   id: number;
+  /** Slot ve formaci (GK, CB1…) nebo zkratka pozice u skutečných zápasů. */
   position: string;
+  /** Jméno, které se hádá (u skutečných zápasů příjmení). */
   name: string;
   guessed: boolean;
   correctChars: string[];
   wrongChars: string[];
+  /** Celé jméno, zobrazí se po uhodnutí. */
+  fullName?: string;
+  positionName?: string;
+  number?: string | null;
+  captain?: boolean;
+  /** Souřadnice na hřišti v % – pokud chybí, bere se z PLAYER_POSITIONS. */
+  top?: string;
+  left?: string;
 }
 
 export interface User {

@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Formation } from '../types';
+import type { Formation } from '../types';
 import { FORMATIONS } from '../config/config';
 
 interface FormationState {

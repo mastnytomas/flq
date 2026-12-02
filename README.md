@@ -24,25 +24,28 @@ Demo-Aplikace znázorňuje veškeré funkce, nemá však sloužit jako plnohodno
 !Upozornění! - Při prvnotím spuštění dema se spouští server, tudíž je prodleva, než se načtou příslušná data ze serveru.
 
 # Instalace a spuštění
-Před spuštěním serveru a klientské části je potřeba nainstalovat potřebné závislosti. V kořenovém adresáři projektu spusťte následující příkaz:
-```
-yarn install
-```
-Spuštění serveru
-Serverová část je dostupná na portu 3001. Pro spuštění serveru použijte následující příkaz:
-```
-node index.js
-```
-Po úspěšném spuštění serveru uvidíte v konzoli zprávu "The server is running on http://localhost:3001".
 
-Spuštění klientské části
-Klientská část běží na portu 3000. Pro spuštění klientského serveru použijte následující příkaz:
-```
-yarn dev
-```
-Po úspěšném spuštění klientské části aplikace si můžete otevřít webový prohlížeč a navštívit adresu http://localhost:3000.
+Požadavky: Node.js 20.19+ (nebo 22+), Python 3.11+.
 
-Dále je důležité přenastavit url adresu serveru na lokální. Konkrétně je nutné změnit konstatntu SERVER_URL (client/config/config.tsx).
+### Server (Flask, port 3001)
+```
+cd server
+python -m venv venv
+venv\Scripts\activate           # Linux/macOS: source venv/bin/activate
+pip install -r requirements.txt
+python -m pipeline.run          # naplní DB fotbalovými daty, viz server/pipeline/README.md
+python app.py
+```
+
+### Klient (React + Vite, port 3018)
+```
+cd client
+npm install
+cp .env.example .env            # VITE_API_URL = adresa serveru
+npm run dev
+```
+
+Užitečné příkazy klienta: `npm run build`, `npm run lint`, `npm run typecheck`, `npm run format`.
 
 # Další informace
 Pro více informací a detaily o implementaci si prohlédněte kód projektu.

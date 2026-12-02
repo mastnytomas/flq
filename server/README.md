@@ -18,6 +18,9 @@ server/
 │   ├── data.py              # Endpoints pro uživatelské lineupy
 │   └── teams.py             # Endpoints pro SoccerData (ligy, týmy, zápasy)
 │
+├── football_models.py       # Fotbalová data (fb_* tabulky) pro herní módy
+├── pipeline/                # Import free dat (Transfermarkt dataset, Wikidata) – viz pipeline/README.md
+│
 └── services/                # Business logic
     ├── __init__.py
     └── soccerdata_service.py # SoccerData scraping a caching
@@ -45,6 +48,14 @@ pip install -r requirements.txt
 cp .env.example .env
 ```
 
+## Naplnění daty
+
+```bash
+python -m pipeline.run
+```
+
+Podrobnosti v [pipeline/README.md](pipeline/README.md).
+
 ## Spuštění
 
 ```bash
@@ -66,6 +77,13 @@ Server běží na `http://localhost:3001`
 - `GET /api/data/<lineup_id>` - Načti konkrétní lineup
 - `PUT /api/data/<lineup_id>` - Aktualizuj lineup
 - `DELETE /api/data/<lineup_id>` - Smaž lineup
+
+### Skutečné zápasy (games) – data z pipeline
+
+- `GET /api/games/competitions` - Soutěže se sestavami a dostupné sezóny
+- `GET /api/games?competition=TS1&season=2025&q=slavia&page=1&pageSize=20` - Zápasy se sestavou
+- `GET /api/games/random?competition=GB1` - Náhodný zápas (bez parametru z doporučených soutěží)
+- `GET /api/games/<game_id>/lineup/<home|away>` - Základní sestava ve formátu hry, hráči rozmístění podle formace
 
 ### SoccerData (teams)
 

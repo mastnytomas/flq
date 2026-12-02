@@ -1,359 +1,317 @@
-import { Button, Card, Col, Input, Row } from 'antd';
-import html2canvas from 'html2canvas';
-import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Alert, Button, Card, Descriptions, Flex, Result, Space, Spin, Typography } from 'antd';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router';
 import { PLAYER_POSITIONS } from '../config/config';
-import { Squad, Player } from '../types';
+import { ROUTES } from '../constants/routes';
 import { useLineupStore } from '../store/lineupStore';
+import type { Player, Squad } from '../types';
+import { maskName, normalizeName } from '../utils/names';
+import { readJson, writeJson } from '../utils/storage';
 
-const FieldComponent = () => {
-  const { loading, fetchLineupById } = useLineupStore();
-  const params = useParams<{ id: string }>();
-  const paramsId = params.id;
-  const [selectedLineup, setSelectedLineup] = useState<Squad | undefined>(undefined);
-  const [lineup, setLineup] = useState<Squad | undefined>(undefined);
-  const [allPlayersGuessed, setAllPlayersGuessed] = useState<boolean | undefined>(() => {
-    if (lineup && lineup.players) {
-      const playersArray = Array.isArray(lineup.players) ? lineup.players : [lineup.players];
-      return playersArray.every((player) => player.guessed);
-    }
-    return undefined;
+const KEYBOARD_ROWS = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map((row) => row.split(''));
+const storageKey = (id: string) => `lineup${id}`;
+
+/** Vlastní sestava uložená v databázi – `key` zajistí čistý stav při změně sestavy. */
+const FieldPage = () => {
+  const { id = '' } = useParams<{ id: string }>();
+  const fetchLineupById = useLineupStore((s) => s.fetchLineupById);
+  const load = useCallback(() => fetchLineupById(id), [fetchLineupById, id]);
+  return <FieldGame key={id} id={id} load={load} />;
+};
+
+interface FieldGameProps {
+  /** Klíč pro uložení rozehrané hry. */
+  id: string;
+  load: () => Promise<Squad | undefined>;
+  /** Doplňková tlačítka v záhlaví (např. další zápas). */
+  actions?: ReactNode;
+}
+
+export const FieldGame = ({ id, load, actions }: FieldGameProps) => {
+  // Rozehraná hra z localStorage má přednost před serverem.
+  const [lineup, setLineup] = useState<Squad | undefined>(() => {
+    const saved = readJson<Squad>(storageKey(id));
+    return saved?.players?.length ? saved : undefined;
   });
-  const [selectedPlayer, setSelectedPlayer] = useState<Player | undefined>(undefined);
-  const [guessInput, setGuessInput] = useState<string>('');
-  const [success, setSuccess] = useState(false);
-  const [submittedChars, setSubmittedChars] = useState<string[]>([]);
-  const [correctChars, setCorrectChars] = useState<string[]>([]);
-  const [wrongChars, setWrongChars] = useState<string[]>([]);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(() =>
+    lineup ? 'ready' : 'loading',
+  );
+  const [selectedId, setSelectedId] = useState<number>();
+  const [guess, setGuess] = useState('');
+  const [lastGuessCorrect, setLastGuessCorrect] = useState(false);
 
   useEffect(() => {
-    if (paramsId) {
-      fetchLineupById(paramsId).then((lineup: Squad | undefined) => setSelectedLineup(lineup));
-    }
-  }, [paramsId, fetchLineupById]);
+    if (status !== 'loading') return;
+    let cancelled = false;
+    load()
+      .catch(() => undefined)
+      .then((data) => {
+        if (cancelled) return;
+        setLineup(data);
+        setStatus(data ? 'ready' : 'error');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [status, load]);
 
   useEffect(() => {
-    const storage = localStorage.getItem('lineup' + paramsId);
-    if (storage) {
-      const storageData = JSON.parse(storage);
-      if (storageData) {
-        setLineup(storageData);
-      } else {
-        setLineup(selectedLineup);
-      }
-    } else {
-      setLineup(selectedLineup);
-    }
-  }, [paramsId, selectedLineup]);
+    if (lineup) writeJson(storageKey(id), lineup);
+  }, [id, lineup]);
 
-  useEffect(() => {
-    if (lineup) {
-      localStorage.setItem('lineup' + lineup.id, JSON.stringify(lineup));
-      const playersArray = Array.isArray(lineup.players) ? lineup.players : [lineup.players];
-      setAllPlayersGuessed(playersArray.every((player) => player.guessed));
-    }
-  }, [lineup]);
+  const players = useMemo(() => lineup?.players ?? [], [lineup]);
+  const selected = players.find((p) => p.id === selectedId);
+  const target = selected ? normalizeName(selected.name) : '';
+  const allGuessed = players.length > 0 && players.every((p) => p.guessed);
+  const configured = PLAYER_POSITIONS.find((f) => f.value === lineup?.formation)?.players;
+  const coordsOf = (p: Player) =>
+    p.top && p.left ? { top: p.top, left: p.left } : configured?.[p.position];
+  const unplaced = players.some((p) => !coordsOf(p));
 
-  useEffect(() => {
-    if (selectedPlayer) {
-      setSubmittedChars([]);
-      setCorrectChars(selectedPlayer.correctChars);
-      setWrongChars(selectedPlayer.wrongChars);
-    }
-  }, [selectedPlayer]);
+  const selectPlayer = (player: Player) => {
+    setSelectedId(player.id);
+    setGuess('');
+    setLastGuessCorrect(false);
+  };
 
-  const selectedFormation = PLAYER_POSITIONS.find(
-    (formation) => formation.value === lineup?.formation,
+  const typeKey = useCallback(
+    (key: string) => {
+      if (!selected || selected.wrongChars.includes(key)) return;
+      setGuess((g) => (g.length < target.length ? g + key : g));
+    },
+    [selected, target.length],
   );
 
-  const handlePlayerClick = (player: Player) => {
-    setSelectedPlayer(player);
-    setGuessInput('');
-    setSuccess(false);
-  };
-
-  const saveDivAsImage = () => {
-    const divElement = document.getElementById('field');
-    divElement &&
-      html2canvas(divElement).then((canvas) => {
-        const fileName = `${lineup?.name}_${lineup?.year}.png`;
-        const imgData = canvas.toDataURL('image/png');
-        const link = document.createElement('a');
-        link.href = imgData;
-        link.download = fileName;
-        link.click();
-      });
-  };
-
-  const handleGuessSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (selectedPlayer && guessInput.toLowerCase() === selectedPlayer.name.toLowerCase()) {
-      setSuccess(true);
-      const key = selectedPlayer.id;
-      setLineup((prevState) =>
-        prevState
-          ? {
-              ...prevState,
-              players: Array.isArray(prevState.players)
-                ? prevState.players.map((el) => (el.id === key ? { ...el, guessed: true } : el))
-                : prevState.players,
-            }
-          : undefined,
-      );
-      setSubmittedChars([]);
-    }
-    if (selectedPlayer) {
-      const correct: string[] = correctChars;
-      const wrong: string[] = wrongChars;
-      for (const char of submittedChars) {
-        if (selectedPlayer.name.toUpperCase().includes(char)) {
-          correct.push(char);
-        } else {
-          wrong.push(char);
-        }
-      }
-      setCorrectChars(correct);
-      setWrongChars(wrong);
-      const key = selectedPlayer.id;
-      setLineup((prevState) =>
-        prevState
-          ? {
-              ...prevState,
-              players: Array.isArray(prevState.players)
-                ? prevState.players.map((el) =>
-                    el.id === key
-                      ? { ...el, correctChars: correctChars, wrongChars: wrongChars }
-                      : el,
-                  )
-                : prevState.players,
-            }
-          : undefined,
-      );
-    }
-    setGuessInput('');
-  };
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setGuessInput(e.target.value);
-  };
-
-  const handleDeleteOneCharacter = () => {
-    setGuessInput((prevInput) => prevInput.slice(0, -1));
-  };
-
-  const handleDeleteAllCharacters = () => {
-    setGuessInput('');
-  };
-
-  const handleKeyClick = (key: string) => {
-    setGuessInput((prevInput) => prevInput + key);
-    setSubmittedChars((prevChars) => [...prevChars, key]);
-  };
-
-  const renderPlayers = () => {
-    return lineup && Array.isArray(lineup.players)
-      ? lineup.players.map((player: Player) => {
-          const positionData = selectedFormation?.players[player.position];
-          if (!positionData) {
-            return null;
-          }
-          const hiddenName = '*'.repeat(player.name.length);
-          const { top, left } = positionData;
-          return (
-            <div
-              key={player.id}
-              style={{
-                position: 'absolute',
-                top,
-                left,
-                transform: 'translate(-50%, -50%)',
-              }}
-            >
-              <div>
-                <div
-                  onClick={() => !player.guessed && handlePlayerClick(player)}
-                  aria-hidden='true'
-                >
-                  <img
-                    src='/jersey.png'
-                    alt='Dres ikona'
-                    style={{ width: 40, height: 40, cursor: 'pointer' }}
-                  />
-                </div>
-                {player.guessed ? (
-                  <div
-                    style={{
-                      textAlign: 'center',
-                      marginTop: -1,
-                      color: 'black',
-                      fontWeight: 'bold',
-                    }}
-                  >
-                    {player.name}
-                  </div>
-                ) : (
-                  <div>{hiddenName}</div>
-                )}
-              </div>
-            </div>
-          );
-        })
-      : null;
-  };
-
-  const renderKeyboard = () => {
-    const keyboardRows = [
-      ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
-      ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
-      ['Z', 'X', 'C', 'V', 'B', 'N', 'M'],
-    ];
-    return (
-      <div style={{ marginTop: 20 }}>
-        {keyboardRows.map((row, rowIndex) => (
-          <div key={rowIndex} style={{ display: 'flex' }}>
-            {row.map((key) => (
-              <Button
-                key={key}
-                type='text'
-                onClick={() => handleKeyClick(key)}
-                style={{
-                  fontWeight: 'bold',
-                  margin: 2,
-                  width: 50,
-                  color: 'black',
-                  backgroundColor: guessInput.includes(key)
-                    ? 'lightblue'
-                    : correctChars?.includes(key)
-                    ? 'lime'
-                    : wrongChars?.includes(key)
-                    ? 'lightcoral'
-                    : 'gray',
-                }}
-                disabled={
-                  selectedPlayer &&
-                  (guessInput?.length >= selectedPlayer.name.length || wrongChars?.includes(key))
-                }
-              >
-                {key}
-              </Button>
-            ))}
-          </div>
-        ))}
-        <Row>
-          <Col>
-            <Button
-              type='text'
-              onClick={handleDeleteOneCharacter}
-              style={{ color: 'black', margin: 2, width: 120, backgroundColor: 'white' }}
-            >
-              Backspace
-            </Button>
-          </Col>
-          <Col>
-            <Button
-              type='text'
-              onClick={handleDeleteAllCharacters}
-              style={{ color: 'black', margin: 2, width: 80, backgroundColor: 'white' }}
-            >
-              Clear
-            </Button>
-          </Col>
-          <Col>
-            <Button
-              type='text'
-              onClick={handleGuessSubmit}
-              style={{ color: 'black', margin: 2, width: 120, backgroundColor: 'white' }}
-            >
-              Submit
-            </Button>
-          </Col>
-        </Row>
-      </div>
+  const submitGuess = useCallback(() => {
+    if (!selected || !guess) return;
+    const correct = guess === target;
+    const letters = [...new Set(guess)];
+    setLineup(
+      (prev) =>
+        prev && {
+          ...prev,
+          players: prev.players.map((p) =>
+            p.id !== selected.id
+              ? p
+              : {
+                  ...p,
+                  guessed: p.guessed || correct,
+                  correctChars: [
+                    ...new Set([...p.correctChars, ...letters.filter((c) => target.includes(c))]),
+                  ],
+                  wrongChars: [
+                    ...new Set([...p.wrongChars, ...letters.filter((c) => !target.includes(c))]),
+                  ],
+                },
+          ),
+        },
     );
+    setLastGuessCorrect(correct);
+    setGuess('');
+  }, [selected, guess, target]);
+
+  // Fyzická klávesnice: písmena, Backspace, Enter.
+  useEffect(() => {
+    if (!selected || selected.guessed) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const key = normalizeName(e.key);
+      if (e.key === 'Enter') submitGuess();
+      else if (e.key === 'Backspace') setGuess((g) => g.slice(0, -1));
+      else if (key.length === 1) typeKey(key);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [selected, submitGuess, typeKey]);
+
+  const resetGame = () => {
+    setLineup(
+      (prev) =>
+        prev && {
+          ...prev,
+          players: prev.players.map((p) => ({
+            ...p,
+            guessed: false,
+            correctChars: [],
+            wrongChars: [],
+          })),
+        },
+    );
+    setSelectedId(undefined);
   };
 
-  if (loading) {
-    return <div>Loading...</div>;
+  const saveAsImage = async () => {
+    const field = document.getElementById('field');
+    if (!field || !lineup) return;
+    const { default: html2canvas } = await import('html2canvas');
+    const canvas = await html2canvas(field);
+    const link = document.createElement('a');
+    link.href = canvas.toDataURL('image/png');
+    link.download = `${lineup.name}_${lineup.year}.png`;
+    link.click();
+  };
+
+  if (status === 'loading') return <Spin size='large' className='page-spinner' />;
+  if (status === 'error' || !lineup) {
+    return (
+      <Result
+        status='warning'
+        title='Sestavu se nepodařilo načíst'
+        extra={<Link to={ROUTES.INDEX}>Zpět na úvod</Link>}
+      />
+    );
   }
 
   return (
     <>
-      <div className='field-header'>
-        <a href='/' style={{ marginRight: 'auto', display: 'block', textAlign: 'left' }}>
-          <Button type='text' style={{ color: '#1890ff', fontWeight: 600 }}>
-            ← Back
-          </Button>
-        </a>
-        <h1 style={{ color: '#1890ff' }}>{lineup?.name}</h1>
-        <p>
-          <strong>Coach:</strong> {lineup?.coach} | <strong>Year:</strong> {lineup?.year} |{' '}
-          <strong>Opponent:</strong> {lineup?.opponent}
-        </p>
-        <p>{lineup?.description}</p>
-      </div>
-      {allPlayersGuessed && (
+      <Flex justify='space-between' align='center' wrap gap={8}>
+        <Link to={ROUTES.INDEX}>← Zpět</Link>
+        {actions && <Space wrap>{actions}</Space>}
+      </Flex>
+      <h1 className='page-title' style={{ marginBottom: 8 }}>
+        {lineup.name}
+      </h1>
+      <Descriptions
+        size='small'
+        column={{ xs: 1, sm: 3 }}
+        style={{ maxWidth: 720, margin: '0 auto 24px' }}
+        items={[
+          { key: 'opponent', label: 'Soupeř', children: lineup.opponent },
+          { key: 'year', label: 'Rok', children: lineup.year },
+          ...(lineup.formation
+            ? [{ key: 'formation', label: 'Formace', children: lineup.formation }]
+            : []),
+          { key: 'coach', label: 'Trenér', children: lineup.coach },
+          ...(lineup.description
+            ? [
+                {
+                  key: 'desc',
+                  label: 'Zápas',
+                  children: lineup.description,
+                  span: 'filled' as const,
+                },
+              ]
+            : []),
+        ]}
+      />
+
+      {allGuessed && (
+        <Alert
+          type='success'
+          showIcon
+          title='Výborně, uhodl(a) jsi celou sestavu!'
+          action={<Button onClick={saveAsImage}>Uložit jako obrázek</Button>}
+          style={{ marginBottom: 24 }}
+        />
+      )}
+      {unplaced && (
+        <Alert
+          type='warning'
+          showIcon
+          title={`Formace ${lineup.formation} zatím není podporovaná.`}
+          style={{ marginBottom: 24 }}
+        />
+      )}
+
+      <div className='guess-layout'>
+        <div id='field' className='pitch'>
+          {players.map((player) => {
+            const pos = coordsOf(player);
+            if (!pos) return null;
+            return (
+              <button
+                key={player.id}
+                type='button'
+                className='pitch-player'
+                style={{ top: pos.top, left: pos.left }}
+                onClick={() => selectPlayer(player)}
+                aria-pressed={player.id === selectedId}
+                aria-label={
+                  player.guessed
+                    ? `${player.position}: ${player.fullName ?? player.name}`
+                    : `Hádat ${player.position}`
+                }
+              >
+                <span className='pitch-player-jersey'>
+                  <img src='/jersey.png' alt='' />
+                  <span>{player.number ?? player.position}</span>
+                </span>
+                <span className='pitch-player-name'>
+                  {player.guessed ? player.name : maskName(player.name)}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
         <Card
-          style={{
-            background: 'linear-gradient(135deg, #52c41a 0%, #73d13d 100%)',
-            color: 'white',
-            textAlign: 'center',
-            marginBottom: 24,
-          }}
+          className='guess-panel'
+          title={
+            selected
+              ? `Pozice ${selected.positionName ?? selected.position}${selected.number ? ` · č. ${selected.number}` : ''}`
+              : 'Vyber hráče'
+          }
         >
-          <h2 style={{ color: 'white', margin: 0 }}>Excellent! You're a true football expert!</h2>
-          <Button onClick={saveDivAsImage} style={{ marginTop: 16 }}>
-            Save Image
+          {!selected ? (
+            <Typography.Paragraph type='secondary'>
+              Klikni na dres na hřišti a zkus uhodnout jméno hráče.
+            </Typography.Paragraph>
+          ) : selected.guessed ? (
+            <Result
+              status='success'
+              title={selected.fullName ?? selected.name}
+              subTitle={lastGuessCorrect ? 'Správně!' : 'Už uhodnuto'}
+            />
+          ) : (
+            <>
+              <Typography.Text type='secondary'>
+                {selected.fullName ? 'Hádej příjmení' : 'Hádej jméno'} · {target.length} písmen ·
+                piš na klávesnici nebo klikej
+              </Typography.Text>
+              <p className='guess-preview' aria-live='polite'>
+                {guess.padEnd(target.length, '_')}
+              </p>
+              <div className='keyboard'>
+                {KEYBOARD_ROWS.map((row) => (
+                  <div key={row.join('')} className='keyboard-row'>
+                    {row.map((key) => {
+                      const wrong = selected.wrongChars.includes(key);
+                      const correct = selected.correctChars.includes(key);
+                      return (
+                        <Button
+                          key={key}
+                          size='small'
+                          className={correct ? 'key-correct' : wrong ? 'key-wrong' : undefined}
+                          disabled={wrong || guess.length >= target.length}
+                          onClick={() => typeKey(key)}
+                        >
+                          {key}
+                        </Button>
+                      );
+                    })}
+                  </div>
+                ))}
+                <div className='keyboard-row keyboard-actions'>
+                  <Button onClick={() => setGuess((g) => g.slice(0, -1))} aria-label='Smazat znak'>
+                    ⌫
+                  </Button>
+                  <Button onClick={() => setGuess('')}>Smazat</Button>
+                  <Button type='primary' onClick={submitGuess} disabled={!guess}>
+                    Potvrdit
+                  </Button>
+                </div>
+              </div>
+            </>
+          )}
+          <Button type='link' danger size='small' onClick={resetGame} style={{ marginTop: 16 }}>
+            Začít sestavu znovu
           </Button>
         </Card>
-      )}
-      <div id='field' style={{ display: 'flex', justifyContent: 'center', marginTop: 20 }}>
-        <div
-          style={{
-            position: 'relative',
-            width: 900,
-            height: 700,
-            backgroundImage: 'url(/field.jpg)',
-            backgroundRepeat: 'no-repeat',
-            backgroundSize: '900px 700px',
-          }}
-        >
-          {renderPlayers()}
-        </div>
-        {selectedPlayer && (
-          <div style={{ marginLeft: 20 }}>
-            {success ? (
-              <>
-                <Card
-                  headStyle={{ backgroundColor: 'lime', color: 'black' }}
-                  title='Successfully guessed!'
-                >
-                  <p>Position: {selectedPlayer.position}</p>
-                  <p style={{ fontWeight: 'bold' }}>Name: {selectedPlayer.name}</p>
-                </Card>
-              </>
-            ) : (
-              <>
-                <Card title='Guessing player:'>
-                  <p>Position: {selectedPlayer.position}</p>
-                  <p>Name length: {selectedPlayer.name.length}</p>
-                  Enter players name:
-                  <Input
-                    value={guessInput}
-                    onChange={handleInputChange}
-                    maxLength={selectedPlayer.name.length}
-                    style={{ display: 'none' }}
-                  />
-                  <br />
-                  <h3>{guessInput}</h3>
-                  {renderKeyboard()}
-                </Card>
-              </>
-            )}
-          </div>
-        )}
       </div>
     </>
   );
 };
 
-export default FieldComponent;
+export default FieldPage;

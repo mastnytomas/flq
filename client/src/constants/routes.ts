@@ -1,22 +1,13 @@
 export const ROUTES = {
-  CREATE_LINEUP: {
-    name: 'create-lineup',
-    path: '/create-lineup',
-  },
-  CREATE_FORMATION: {
-    name: 'create-formation',
-    path: '/create-formation',
-  },
-  GUESS: {
-    name: 'guess',
-    path: '/guess',
-  },
-  GUESS_ID: {
-    name: 'guess-id',
-    path: '/guess/:id',
-  },
-  INDEX: {
-    name: 'index',
-    path: '/',
-  },
-};
+  INDEX: '/',
+  CREATE_LINEUP: '/create-lineup',
+  CREATE_FORMATION: '/create-formation',
+  MATCHES: '/matches',
+  MATCH: '/match/:gameId/:side',
+  GUESS: '/guess',
+  GUESS_ID: '/guess/:id',
+} as const;
+
+export const guessPath = (id: string) => `${ROUTES.GUESS}/${encodeURIComponent(id)}`;
+
+export const matchPath = (gameId: number, side: 'home' | 'away') => `/match/${gameId}/${side}`;

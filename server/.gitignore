@@ -54,3 +54,6 @@ soccerdata_cache/
 # Logs
 *.log
 logs/
+
+# Pipeline – stažená surová data
+data/raw/

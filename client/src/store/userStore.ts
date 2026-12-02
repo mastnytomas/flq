@@ -11,7 +11,7 @@ import {
   query,
   where,
 } from 'firebase/firestore';
-import { User, UserStats, Favorite } from '../types';
+import type { User, UserStats, Favorite } from '../types';
 
 interface UserState {
   // User data

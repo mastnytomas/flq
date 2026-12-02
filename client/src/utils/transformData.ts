@@ -1,4 +1,4 @@
-import { Player } from '../types';
+import type { Player } from '../types';
 
 export default function transformData(data: { [position: string]: string }): Player[] {
   const transformedData: Player[] = [];

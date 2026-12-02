@@ -4,6 +4,7 @@ from flask import Flask, jsonify
 from flask_cors import CORS
 from config import config
 from models import db
+import football_models  # noqa: F401 – registruje fb_* tabulky pro create_all
 from routes import register_blueprints
 
 # Configuruj logging
@@ -19,8 +20,9 @@ def create_app(config_name=None):
     if config_name is None:
         config_name = os.getenv('FLASK_ENV', 'development')
 
-    # Vytvoř Flask app
-    app = Flask(__name__)
+    # Vytvoř Flask app – instance/ (SQLite DB) vždy vedle app.py, nezávisle na pracovním adresáři
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    app = Flask(__name__, instance_path=os.path.join(base_dir, 'instance'))
 
     # Load configuration
     app.config.from_object(config[config_name])

@@ -1,8 +1,7 @@
-import { Formation } from '../types';
+import type { Formation } from '../types';
 
-// Development: 'http://localhost:3001'
-// Production: 'https://flq-server.onrender.com/'
-const SERVER_URL = 'http://localhost:3001';
+// Nastav VITE_API_URL v .env (viz .env.example); výchozí je lokální Flask backend.
+const SERVER_URL = (import.meta.env.VITE_API_URL ?? 'http://localhost:3001').replace(/\/+$/, '');
 
 // API Endpoints
 const API_ENDPOINTS = {
@@ -13,14 +12,11 @@ const API_ENDPOINTS = {
   UPDATE_LINEUP: (id: string) => `${SERVER_URL}/api/data/${id}`,
   DELETE_LINEUP: (id: string) => `${SERVER_URL}/api/data/${id}`,
 
-  // SoccerData endpoints
-  AVAILABLE_LEAGUES: `${SERVER_URL}/api/teams/available-leagues`,
-  TEAM_STATS: (league: string, season: string) =>
-    `${SERVER_URL}/api/teams/${encodeURIComponent(league)}/${season}/stats`,
-  TEAM_LINEUPS: (league: string, season: string) =>
-    `${SERVER_URL}/api/teams/${encodeURIComponent(league)}/${season}/lineups`,
-  TEAM_MATCHES: (league: string, season: string) =>
-    `${SERVER_URL}/api/teams/${encodeURIComponent(league)}/${season}/matches`,
+  // Skutečné zápasy (fb_* tabulky naplněné pipeline)
+  GAME_COMPETITIONS: `${SERVER_URL}/api/games/competitions`,
+  GAMES: `${SERVER_URL}/api/games`,
+  GAME_RANDOM: `${SERVER_URL}/api/games/random`,
+  GAME_LINEUP: (gameId: number, side: string) => `${SERVER_URL}/api/games/${gameId}/lineup/${side}`,
 };
 
 const PLAYER_POSITIONS: {

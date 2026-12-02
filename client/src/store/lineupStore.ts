@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { Squad } from '../types';
+import type { Squad } from '../types';
 import { API_ENDPOINTS } from '../config/config';
 
 interface LineupState {

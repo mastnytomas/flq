@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "client",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "client", "run", "dev"],
+      "port": 3018
+    },
+    {
+      "name": "server",
+      "runtimeExecutable": "server/venv/Scripts/python.exe",
+      "runtimeArgs": ["server/app.py"],
+      "port": 3001
+    }
+  ]
+}
