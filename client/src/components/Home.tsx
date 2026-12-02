@@ -1,5 +1,7 @@
 import {
   AppstoreOutlined,
+  ThunderboltOutlined,
+  UsergroupAddOutlined,
   BranchesOutlined,
   EditOutlined,
   RiseOutlined,
@@ -82,7 +84,39 @@ const Home = () => {
         </p>
       </section>
 
+      <Card className='party-banner'>
+        <Flex justify='space-between' align='center' gap={24} wrap>
+          <Flex gap={16} align='center'>
+            <span className='mode-icon' aria-hidden='true'>
+              <UsergroupAddOutlined />
+            </span>
+            <div>
+              <span className='eyebrow'>Nové · multiplayer</span>
+              <Typography.Title level={3} style={{ margin: '2px 0 4px' }}>
+                Hra s přáteli
+              </Typography.Title>
+              <Typography.Text type='secondary'>
+                Párty kvíz na čas proti sobě, nebo společná mřížka v týmu. Každý na svém telefonu.
+              </Typography.Text>
+            </div>
+          </Flex>
+          <Button type='primary' size='large' onClick={() => navigate(ROUTES.PARTY)}>
+            Založit místnost
+          </Button>
+        </Flex>
+      </Card>
+
       <div className='mode-grid'>
+        <ModeCard
+          icon={<ThunderboltOutlined />}
+          tag='Na čas'
+          title='Rychlý kvíz'
+          description='Deset otázek, patnáct sekund na každou. Tržní hodnoty, kariéry, přestupy i spoluhráči.'
+        >
+          <Button type='primary' onClick={() => navigate(ROUTES.QUICK_QUIZ)}>
+            Spustit kvíz
+          </Button>
+        </ModeCard>
         <ModeCard
           icon={<TeamOutlined />}
           tag='Zápasy'

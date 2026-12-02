@@ -113,3 +113,27 @@ export const fetchGridSolutions = async (row: string, col: string) =>
       `${API_ENDPOINTS.GRID_SOLUTIONS}?${new URLSearchParams({ row, col })}`,
     )
   ).data;
+
+export type QuestionType = 'market' | 'career' | 'shared' | 'transfer';
+
+export interface QuestionOption {
+  id: string;
+  label: string;
+  sub: string | null;
+  imageUrl: string | null;
+}
+
+/** Otázka s výběrem odpovědí; `answer` a `explanation` chybí, dokud server odpověď neodkryje. */
+export interface Question {
+  id: string;
+  type: QuestionType;
+  prompt: string;
+  detail: string[];
+  imageUrl: string | null;
+  options: QuestionOption[];
+  answer?: string;
+  explanation?: string;
+}
+
+export const fetchQuestions = async (count = 10) =>
+  (await getJson<{ data: Question[] }>(`${API_ENDPOINTS.QUESTIONS}?count=${count}`)).data;

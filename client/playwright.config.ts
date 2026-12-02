@@ -15,7 +15,12 @@ export default defineConfig({
   },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
-    { name: 'mobile', use: { ...devices['Pixel 7'] } },
+    {
+      name: 'mobile',
+      use: { ...devices['Pixel 7'] },
+      // Multiplayer hraje víc prohlížečů proti skutečnému serveru – stačí jednou (desktop).
+      testIgnore: /party\.spec\.ts/,
+    },
   ],
   // Lokálně se připojí k již běžícím dev serverům, jinak je spustí.
   webServer: [

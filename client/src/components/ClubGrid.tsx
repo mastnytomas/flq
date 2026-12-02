@@ -1,4 +1,4 @@
-import { App, Button, Flex, Modal, Result, Segmented, Spin, Statistic, Typography } from 'antd';
+import { App, Button, Flex, Modal, Result, Segmented, Spin, Typography } from 'antd';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
@@ -6,7 +6,6 @@ import {
   type ClubGridPuzzle,
   fetchGrid,
   fetchGridSolutions,
-  type GridClub,
   type GridVariant,
   type PlayerOption,
   type PuzzleMode,
@@ -14,6 +13,8 @@ import {
 import { readJson, writeJson } from '../utils/storage';
 import { appLink } from '../utils/share';
 import PlayerSearch from './PlayerSearch';
+import { cellKey, type GridCell } from '../utils/grid';
+import GridBoard from './GridBoard';
 import ShareButton from './ShareButton';
 
 const MAX_GUESSES = 9;
@@ -23,35 +24,14 @@ const VARIANTS: { value: GridVariant; label: string }[] = [
 ];
 
 type Guessed = Pick<PlayerOption, 'id' | 'name'>;
-type Cell = { row: number; col: number };
 interface Progress {
   /** Uhodnutí hráči podle klíče „řádek-sloupec“. */
   cells: Record<string, Guessed>;
   guessesLeft: number;
 }
 
-/** Český plurál: 1 možná odpověď, 2–4 možné odpovědi, 5+ možných odpovědí. */
-const answersLabel = (n: number) =>
-  n === 1 ? '1 možná odpověď' : n >= 2 && n <= 4 ? `${n} možné odpovědi` : `${n} možných odpovědí`;
-
-const cellKey = ({ row, col }: Cell) => `${row}-${col}`;
 const dailyKey = (g: ClubGridPuzzle) => `grid-daily-${g.date}-${g.variant}`;
 const emptyProgress = (): Progress => ({ cells: {}, guessesLeft: MAX_GUESSES });
-
-const ClubLabel = ({ club }: { club: GridClub }) => (
-  <div className='grid-club'>
-    {club.logoUrl && (
-      <img
-        src={club.logoUrl}
-        alt=''
-        onError={(e) => {
-          e.currentTarget.style.display = 'none';
-        }}
-      />
-    )}
-    <span>{club.name}</span>
-  </div>
-);
 
 /** Mód „Fotbalová mřížka“: do každého políčka hráč, který hrál za oba kluby. */
 const ClubGrid = () => {
@@ -64,7 +44,7 @@ const ClubGrid = () => {
   const requestKey = `${variant}|${mode}|${round}`;
   const [loaded, setLoaded] = useState<{ key: string; grid?: ClubGridPuzzle; error?: string }>();
   const [progress, setProgress] = useState<Progress>(emptyProgress);
-  const [active, setActive] = useState<Cell>();
+  const [active, setActive] = useState<GridCell>();
   const [checking, setChecking] = useState(false);
   const [solutions, setSolutions] = useState<Record<string, Guessed[]>>();
 
@@ -200,57 +180,16 @@ const ClubGrid = () => {
         />
       ) : (
         <div className='grid-layout'>
-          <div className='club-grid' role='grid' aria-label='Mřížka klubů'>
-            <div role='row' className='club-grid-row'>
-              <div className='grid-corner' role='columnheader'>
-                <Statistic title='Pokusy' value={progress.guessesLeft} />
-              </div>
-              {grid.cols.map((club) => (
-                <div key={club.id} role='columnheader' className='grid-header'>
-                  <ClubLabel club={club} />
-                </div>
-              ))}
-            </div>
-            {grid.rows.map((rowClub, row) => (
-              <div key={rowClub.id} role='row' className='club-grid-row'>
-                <div role='rowheader' className='grid-header'>
-                  <ClubLabel club={rowClub} />
-                </div>
-                {grid.cols.map((colClub, col) => {
-                  const key = cellKey({ row, col });
-                  const player = progress.cells[key];
-                  const solution = solutions?.[key];
-                  const label = `${rowClub.name} a ${colClub.name}`;
-                  return (
-                    <div key={colClub.id} role='gridcell'>
-                      {player ? (
-                        <div className='grid-cell grid-cell-correct' aria-label={label}>
-                          <strong>{player.name}</strong>
-                        </div>
-                      ) : over ? (
-                        <div className='grid-cell grid-cell-missed' aria-label={label}>
-                          {solution?.slice(0, 3).map((p) => (
-                            <span key={p.id}>{p.name}</span>
-                          ))}
-                        </div>
-                      ) : (
-                        <button
-                          type='button'
-                          className='grid-cell'
-                          aria-label={`Hráč pro ${label}`}
-                          onClick={() => setActive({ row, col })}
-                        >
-                          <span className='grid-cell-hint'>
-                            {answersLabel(grid.answers[row][col])}
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
+          <GridBoard
+            rows={grid.rows}
+            cols={grid.cols}
+            answers={grid.answers}
+            cells={progress.cells}
+            guessesLeft={progress.guessesLeft}
+            over={over}
+            solutions={solutions}
+            onPick={setActive}
+          />
 
           {over && (
             <Result

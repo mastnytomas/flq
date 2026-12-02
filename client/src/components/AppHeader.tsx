@@ -2,6 +2,8 @@ import { Link, NavLink } from 'react-router';
 import { ROUTES } from '../constants/routes';
 
 const NAV = [
+  { to: ROUTES.PARTY, label: 'S přáteli' },
+  { to: ROUTES.QUICK_QUIZ, label: 'Kvíz' },
   { to: ROUTES.MATCHES, label: 'Zápasy' },
   { to: ROUTES.CAREER, label: 'Kariéra' },
   { to: ROUTES.GRID, label: 'Mřížka' },
