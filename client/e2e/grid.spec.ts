@@ -37,7 +37,8 @@ const pickPlayer = async (page: Page, cell: string, name: string) => {
   await page.locator('.ant-select-item-option', { hasText: name }).click();
 };
 
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await mockApi(page);
 });
 
@@ -71,4 +72,10 @@ test('mřížka: správný a špatný tip, opakovaný hráč a vzdání', async 
   await page.getByRole('button', { name: 'Vzdát se a ukázat řešení' }).click();
   await expect(page.getByText('Hotovo – 1 / 9')).toBeVisible();
   await expect(page.getByText('Řešení Hráč').first()).toBeVisible();
+
+  await page.getByRole('button', { name: 'Sdílet výsledek' }).click();
+  // Schránka ve Windows převádí konce řádků na \r\n.
+  const shared = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n');
+  expect(shared).toContain('FLQ Fotbalová mřížka 2026-01-01 (Evropské kluby)');
+  expect(shared).toContain(['1/9', '🟩⬛⬛', '⬛⬛⬛', '⬛⬛⬛'].join('\n'));
 });

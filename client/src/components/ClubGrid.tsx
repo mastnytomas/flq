@@ -12,7 +12,9 @@ import {
   type PuzzleMode,
 } from '../api/quiz';
 import { readJson, writeJson } from '../utils/storage';
+import { appLink } from '../utils/share';
 import PlayerSearch from './PlayerSearch';
+import ShareButton from './ShareButton';
 
 const MAX_GUESSES = 9;
 const VARIANTS: { value: GridVariant; label: string }[] = [
@@ -147,6 +149,20 @@ const ClubGrid = () => {
     }
   };
 
+  const shareResult = () => {
+    if (!grid) return '';
+    const label = VARIANTS.find((v) => v.value === grid.variant)?.label;
+    const rows = grid.rows.map((_, row) =>
+      grid.cols.map((_, col) => (progress.cells[cellKey({ row, col })] ? '🟩' : '⬛')).join(''),
+    );
+    return [
+      ['⚽ FLQ Fotbalová mřížka', grid.date, `(${label})`].filter(Boolean).join(' '),
+      `${filled}/9`,
+      ...rows,
+      appLink(`/grid?variant=${grid.variant}`),
+    ].join('\n');
+  };
+
   const update = (changes: Record<string, string>) => {
     const next = new URLSearchParams(params);
     for (const [k, v] of Object.entries(changes)) next.set(k, v);
@@ -242,13 +258,14 @@ const ClubGrid = () => {
               title={filled === MAX_GUESSES ? 'Perfektní mřížka!' : `Hotovo – ${filled} / 9`}
               subTitle='V prázdných políčkách vidíš nejznámější správné odpovědi.'
               extra={
-                mode === 'random' ? (
-                  <Button type='primary' onClick={() => setRound((r) => r + 1)}>
-                    Nová mřížka
-                  </Button>
-                ) : (
-                  <Button onClick={() => update({ mode: 'random' })}>Hrát náhodnou mřížku</Button>
-                )
+                <Flex gap={8} wrap justify='center'>
+                  <ShareButton type='primary' getText={shareResult} />
+                  {mode === 'random' ? (
+                    <Button onClick={() => setRound((r) => r + 1)}>Nová mřížka</Button>
+                  ) : (
+                    <Button onClick={() => update({ mode: 'random' })}>Hrát náhodnou mřížku</Button>
+                  )}
+                </Flex>
               }
             />
           )}

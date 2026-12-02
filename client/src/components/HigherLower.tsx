@@ -2,7 +2,9 @@ import { Button, Card, Flex, Result, Segmented, Spin, Statistic, Typography } fr
 import { type ReactNode, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { fetchHigherLower, type HigherLowerCategory, type HigherLowerItem } from '../api/quiz';
+import { appLink } from '../utils/share';
 import { readJson, writeJson } from '../utils/storage';
+import ShareButton from './ShareButton';
 
 const CATEGORIES: { value: HigherLowerCategory; label: string; metric: string }[] = [
   { value: 'market', label: 'Tržní hodnota', metric: 'nejvyšší tržní hodnota v kariéře' },
@@ -186,9 +188,20 @@ const HigherLower = () => {
               : `${next.title}: ${euro.format(next.value)} vs. ${current.title}: ${euro.format(current.value)}`
           }
           extra={
-            <Button type='primary' onClick={() => setRound((r) => r + 1)}>
-              Hrát znovu
-            </Button>
+            <Flex gap={8} wrap justify='center'>
+              <Button type='primary' onClick={() => setRound((r) => r + 1)}>
+                Hrát znovu
+              </Button>
+              <ShareButton
+                getText={() =>
+                  [
+                    `⚽ FLQ Vyšší, nebo nižší? (${meta.label})`,
+                    `Série ${score} 🔥 · rekord ${Math.max(best, score)}`,
+                    appLink(`/higher-lower?category=${category}`),
+                  ].join('\n')
+                }
+              />
+            </Flex>
           }
         />
       ) : (

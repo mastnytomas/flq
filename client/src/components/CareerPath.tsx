@@ -21,7 +21,9 @@ import {
   type PuzzleMode,
 } from '../api/quiz';
 import { readJson, writeJson } from '../utils/storage';
+import { appLink } from '../utils/share';
 import PlayerSearch from './PlayerSearch';
+import ShareButton from './ShareButton';
 
 const MAX_GUESSES = 6;
 const DIFFICULTY_OPTIONS: { value: Difficulty; label: string }[] = [
@@ -129,6 +131,26 @@ const CareerPath = () => {
     }
   };
 
+  const shareResult = () => {
+    if (!puzzle) return '';
+    const label = DIFFICULTY_OPTIONS.find((d) => d.value === puzzle.difficulty)?.label;
+    const marks = Array.from({ length: MAX_GUESSES }, (_, i) => {
+      const g = guesses[i];
+      return !g ? '⬜' : g.id === puzzle.answer.id ? '🟩' : '🟥';
+    }).join('');
+    const title =
+      puzzle.mode === 'daily'
+        ? `⚽ FLQ Kariérní cesta ${puzzle.date} (${label})`
+        : `⚽ FLQ Kariérní cesta (${label})`;
+    const result =
+      outcome === 'won' ? `Uhodnuto na ${guesses.length}. pokus` : 'Tentokrát neuhodnuto';
+    return [
+      title,
+      `${result} ${marks}`,
+      appLink(`/career?difficulty=${puzzle.difficulty}&mode=${puzzle.mode}`),
+    ].join('\n');
+  };
+
   const update = (changes: Record<string, string>) => {
     const next = new URLSearchParams(params);
     for (const [k, v] of Object.entries(changes)) next.set(k, v);
@@ -216,15 +238,24 @@ const CareerPath = () => {
                       : 'Tentokrát to nevyšlo.'
                   }
                   extra={
-                    mode === 'random' ? (
-                      <Button type='primary' onClick={() => setRound((r) => r + 1)}>
-                        Další hráč
-                      </Button>
-                    ) : (
-                      <Typography.Text type='secondary'>
-                        Další denní výzva zítra. Zkus náhodné hádanky.
-                      </Typography.Text>
-                    )
+                    <Flex vertical gap={12} align='center'>
+                      <Flex gap={8} wrap justify='center'>
+                        <ShareButton
+                          type={mode === 'daily' ? 'primary' : 'default'}
+                          getText={shareResult}
+                        />
+                        {mode === 'random' && (
+                          <Button type='primary' onClick={() => setRound((r) => r + 1)}>
+                            Další hráč
+                          </Button>
+                        )}
+                      </Flex>
+                      {mode === 'daily' && (
+                        <Typography.Text type='secondary'>
+                          Další denní výzva zítra. Zkus náhodné hádanky.
+                        </Typography.Text>
+                      )}
+                    </Flex>
                   }
                 />
               </Card>
